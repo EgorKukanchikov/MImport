@@ -1,4 +1,5 @@
 #import "MImportSB.h"
+#import <objc/runtime.h>
 
 #define NSLog(...)
 
@@ -7,6 +8,7 @@
 #import "../libMImportWebServer/MImportWebServerDataRequest.h"
 #import "../libMImportWebServer/MImportWebServerDataResponse.h"
 #import "../libMImportWebServer/MImportWebUploader.h"
+#import "../MImportRootPath.h"
 
 #import "../MImportServerDefines.h"
 
@@ -15,8 +17,8 @@
 static __strong MImportWebServer* _webServer;
 static __strong MImportWebUploader* _webServerUploader;
 
-const char* mimport_running = jbroot("/var/mobile/Media/mimport_running");
-const char* mimport_running_uploader = jbroot("/var/mobile/Media/mimport_running_uploader");
+const char* mimport_running = MIMPORT_JBROOT_C("/var/mobile/Media/mimport_running");
+const char* mimport_running_uploader = MIMPORT_JBROOT_C("/var/mobile/Media/mimport_running_uploader");
 
 #define MIMPORT_CACHE_URL "/var/mobile/Media/mImportCache.plist"
 
@@ -121,6 +123,7 @@ static int isFileZipAtPath(NSString* path)
 }
 @end
 
+%group MImportSpringBoard
 %hook SpringBoard
 - (void)applicationDidFinishLaunching:(id)application
 {
@@ -380,6 +383,16 @@ static int isFileZipAtPath(NSString* path)
 	}
 }
 %end
+%end
+
+%ctor
+{
+	Class springBoard = objc_getClass("SpringBoard");
+	if (springBoard &&
+		class_getInstanceMethod(springBoard, @selector(applicationDidFinishLaunching:))) {
+		%init(MImportSpringBoard, SpringBoard = springBoard);
+	}
+}
 
 
 

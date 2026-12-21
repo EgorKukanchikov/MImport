@@ -9,15 +9,16 @@
 #import <CommonCrypto/CommonCrypto.h>
 #import <substrate.h>
 #import <MobileCoreServices/MobileCoreServices.h>
+#import <objc/runtime.h>
 #import "MImport.h"
-#import <roothide.h>
+#import "../MImportRootPath.h"
 
 #define NSLog(...)
 
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
-const char* mimport_running = jbroot("/var/mobile/Media/mimport_running");
-const char* mimport_running_uploader = jbroot("/var/mobile/Media/mimport_running_uploader");
+const char* mimport_running = MIMPORT_JBROOT_C("/var/mobile/Media/mimport_running");
+const char* mimport_running_uploader = MIMPORT_JBROOT_C("/var/mobile/Media/mimport_running_uploader");
 
 static __strong NSString* const kPathWork = @"/"; // @"/var/mobile/Media/";
 static __strong NSString* const kExt = @"fileExtension";
@@ -85,7 +86,7 @@ static __strong UIImage* kIconMimport;
 static UIImage* kIconMimportGet()
 {
 	if(!kIconMimport) {
-		kIconMimport = [[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:@"/Library/PreferenceBundles/MImport.bundle"]?:[NSBundle mainBundle] pathForResource:@"icon" ofType:@"png"]];
+		kIconMimport = [[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:MIMPORT_JBROOT_NS(@"/Library/PreferenceBundles/MImport.bundle")]?:[NSBundle mainBundle] pathForResource:@"icon" ofType:@"png"]];
 		if(kIconMimport && [kIconMimport respondsToSelector:@selector(imageWithRenderingMode:)]) {
 			kIconMimport = [[kIconMimport imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] copy];
 		}
@@ -97,7 +98,7 @@ static __strong UIImage* kImageDir;
 static UIImage* kImageDirGet()
 {
 	if(!kImageDir) {
-		kImageDir = [[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:@"/Library/PreferenceBundles/MImport.bundle"]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]];
+		kImageDir = [[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:MIMPORT_JBROOT_NS(@"/Library/PreferenceBundles/MImport.bundle")]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]];
 		if(kImageDir && [kImageDir respondsToSelector:@selector(imageWithRenderingMode:)]) {
 			kImageDir = [[kImageDir imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] copy];
 		}
@@ -1613,8 +1614,8 @@ static __strong UINavigationController *navCon;
 		[navCon.view addSubview:myTabBar];
 		[myTabBar setAutoresizingMask:UIViewAutoresizingFlexibleWidth];
 		[myTabBar setFrame:CGRectMake(0, y, navCon.view.frame.size.width, myTabBar.frame.size.height)];
-		UITabBarItem *tabBarItem1 = [[UITabBarItem alloc] initWithTitle:@"/" image:[[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:@"/Library/PreferenceBundles/MImport.bundle"]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]] tag:0];
-		UITabBarItem *tabBarItem2 = [[UITabBarItem alloc] initWithTitle:@"mobile" image:[[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:@"/Library/PreferenceBundles/MImport.bundle"]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]] tag:1];
+		UITabBarItem *tabBarItem1 = [[UITabBarItem alloc] initWithTitle:@"/" image:[[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:MIMPORT_JBROOT_NS(@"/Library/PreferenceBundles/MImport.bundle")]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]] tag:0];
+		UITabBarItem *tabBarItem2 = [[UITabBarItem alloc] initWithTitle:@"mobile" image:[[UIImage alloc] initWithContentsOfFile:[[NSBundle bundleWithPath:MIMPORT_JBROOT_NS(@"/Library/PreferenceBundles/MImport.bundle")]?:[NSBundle mainBundle] pathForResource:@"dir" ofType:@"png"]] tag:1];
 		UITabBarItem *tabBarItem3 = [[UITabBarItem alloc] initWithTabBarSystemItem:UITabBarSystemItemFavorites tag:2];
 		UITabBarItem *tabBarItem5 = [[UITabBarItem alloc] initWithTabBarSystemItem:UITabBarSystemItemBookmarks tag:3];
 		[tabBarItem5 _setInternalTitle:@"Applications"];
@@ -4623,7 +4624,12 @@ static NSString * formatTimeFromSeconds(int numberOfSeconds)
 __attribute__((constructor)) static void initialize_mimport()
 {
 	%init;
-	%init(MusicIOS10, MusicOPageHeaderContentViewController = objc_getClass("Music.PageHeaderContentViewController"));
+	Class pageHeader = objc_getClass("Music.PageHeaderContentViewController");
+	if (pageHeader &&
+		class_getInstanceMethod(pageHeader, @selector(viewDidLoad)) &&
+		class_getInstanceMethod(pageHeader, @selector(viewDidLayoutSubviews))) {
+		%init(MusicIOS10, MusicOPageHeaderContentViewController = pageHeader);
+	}
 	
 	showAllFileTypes = [[[NSUserDefaults standardUserDefaults] objectForKey:@"MImport-AnyFile"]?:@NO boolValue];
 }

@@ -11,6 +11,7 @@
 #endif
 
 #import "MImportWebUploader.h"
+#import "../MImportRootPath.h"
 
 #import "MImportWebServerDataRequest.h"
 #import "MImportWebServerMultiPartFormRequest.h"
@@ -271,7 +272,7 @@
 
 - (instancetype)initWithUploadDirectory:(NSString*)path {
   if ((self = [super init])) {
-    NSBundle* siteBundle = [NSBundle bundleWithPath:@"/Library/PreferenceBundles/MImport.bundle"];
+    NSBundle* siteBundle = [NSBundle bundleWithPath:MIMPORT_JBROOT_NS(@"/Library/PreferenceBundles/MImport.bundle")];
     if (siteBundle == nil) {
       return nil;
     }

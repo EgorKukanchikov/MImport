@@ -1,116 +1,159 @@
-name: Build and Release Tweak
-
-permissions:
-    contents: write
+name: Build and Release MImport
 
 on:
-    workflow_dispatch:
-    release:
-        types: [published]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  THEOS: ${{ github.workspace }}/theos
 
 jobs:
-    build:
-        runs-on: macos-latest
-        strategy:
-            matrix:
-                scheme: [rootful, rootless, roothide]
-                include:
-                  - scheme: rootful
-                    scheme_arg: ""
-                  - scheme: rootless
-                    scheme_arg: "THEOS_PACKAGE_SCHEME=rootless"
-                  - scheme: roothide
-                    scheme_arg: "THEOS_PACKAGE_SCHEME=roothide"
-        steps:
-            - uses: actions/checkout@v4
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: rootless
+            arch: arm64
+            deb_arch: iphoneos-arm64
+            output: MImport-rootless.deb
+          - scheme: roothide
+            arch: arm64e
+            deb_arch: iphoneos-arm64e
+            output: MImport-roothide.deb
+    steps:
+      - uses: actions/checkout@v4
 
-            - name: Set up Theos
-              uses: waruhachi/theos-action@v2.4.6
-              with:
-                theos-src: 'waruhachi/theos'
-                theos-branch: 'main'
-                sdks-src: 'waruhachi/sdks'
-                sdks-branch: 'main'
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang llvm lld ldid make perl \
+            dpkg-dev fakeroot libplist-utils python3 curl xz-utils
 
-            - name: Build Package
-              shell: bash
-              run: |
-                make clean package FINALPACKAGE=1 STRIP=0 ${{ matrix.scheme_arg }}
+      - name: Checkout official Theos
+        uses: actions/checkout@v4
+        with:
+          repository: theos/theos
+          ref: master
+          path: theos
+          submodules: recursive
 
-            - name: Upload DEB
-              uses: actions/upload-artifact@v4
-              with:
-                name: ${{ matrix.scheme }}-package
-                path: packages/*.deb
+      - name: Checkout official SDKs
+        uses: actions/checkout@v4
+        with:
+          repository: theos/sdks
+          ref: master
+          path: theos/sdks
 
-    release:
-        needs: build
-        if: github.event_name == 'release'
-        runs-on: macos-latest
-        steps:
-            - uses: actions/checkout@v4
+      - name: Checkout official Theos headers
+        uses: actions/checkout@v4
+        with:
+          repository: theos/headers
+          ref: master
+          path: theos/include
 
-            - name: Download all DEBs
-              uses: actions/download-artifact@v4
-              with:
-                path: packages
-                merge-multiple: true
+      - name: Checkout libroot sources
+        uses: actions/checkout@v4
+        with:
+          repository: opa334/libroot
+          ref: main
+          path: libroot-src
 
-            - name: Generate Checksums
-              id: metadata
-              shell: bash
-              run: |
-                for pkg in packages/*_iphoneos-arm.deb; do
-                  if [ -f "$pkg" ]; then
-                    echo "### Rootful (iphoneos-arm)" >> release_body.md
-                    echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-                    echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "" >> release_body.md
-                    break
-                  fi
-                done
+      - name: Checkout libroothide headers
+        uses: actions/checkout@v4
+        with:
+          repository: roothide/libroothide
+          ref: main
+          path: libroothide-src
 
-                for pkg in packages/*_iphoneos-arm64.deb; do
-                  if [ -f "$pkg" ]; then
-                    echo "### Rootless (iphoneos-arm64)" >> release_body.md
-                    echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-                    echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "" >> release_body.md
-                    break
-                  fi
-                done
+      - name: Install path headers and libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$THEOS/sdks/iPhoneOS16.5.sdk"
+          test -d "$sdk"
 
-                for pkg in packages/*_iphoneos-arm64e.deb; do
-                  if [ -f "$pkg" ]; then
-                    echo "### RootHide (iphoneos-arm64e)" >> release_body.md
-                    echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-                    echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-                    echo "" >> release_body.md
-                    break
-                  fi
-                done
+          mkdir -p "$THEOS/vendor/lib/iphone/rootless"
+          for arch in arm64 arm64e; do
+            clang -target "${arch}-apple-ios16.0" -isysroot "$sdk" \
+              -Ilibroot-src/src -fblocks -DIPHONEOS_ARM64 \
+              -c libroot-src/src/dyn.c -o "/tmp/libroot-${arch}.o"
+          done
+          llvm-ar rcs "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
+            /tmp/libroot-arm64.o /tmp/libroot-arm64e.o
+          cp "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
+            "$THEOS/vendor/lib/iphone/rootless/libroot_oldabi.a"
+          mkdir -p "$THEOS/include/roothide" "$THEOS/lib"
+          cp libroothide-src/roothide.h "$THEOS/include/roothide/roothide.h"
+          cp .github/stubs/libroothide.tbd "$THEOS/lib/libroothide.tbd"
+          cp -R build-support/theos-mods/roothide "$THEOS/vendor/mod/roothide"
 
-            - name: Create GitHub Release
-              uses: softprops/action-gh-release@v2
-              env:
-                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              with:
-                tag_name: ${{ github.event.release.tag_name }}
-                name: ${{ github.event.repository.name }}
-                body_path: release_body.md
-                files: packages/*.deb
-                draft: false
-                prerelease: false
-                make_latest: true
+      - name: Set package architecture
+        run: |
+          sed -i 's/^Architecture:.*/Architecture: ${{ matrix.deb_arch }}/' layout/DEBIAN/control
 
-            - name: Delete build artifacts
-              uses: geekyeggo/delete-artifact@v5
-              with:
-                name: |
-                  rootful-package
-                  rootless-package
-                  roothide-package
-                failOnError: false
+      - name: Build package
+        run: |
+          make clean package FINALPACKAGE=1 STRIP=0 \
+            ARCHS=${{ matrix.arch }} THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+
+      - name: Name and verify package
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          debs=(packages/*.deb)
+          test "${#debs[@]}" -eq 1
+          actual_arch=$(dpkg-deb -f "${debs[0]}" Architecture)
+          test "$actual_arch" = "${{ matrix.deb_arch }}"
+          mkdir -p artifacts
+          cp "${debs[0]}" "artifacts/${{ matrix.output }}"
+
+      - name: Upload DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scheme }}-package
+          path: artifacts/*.deb
+
+  release:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all DEBs
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          : > release_body.md
+          for variant in rootless roothide; do
+            pkg="packages/MImport-${variant}.deb"
+            test -f "$pkg"
+            printf '### %s\n' "$variant" >> release_body.md
+            printf '* MD5: %s\n' "$(md5sum "$pkg" | awk '{ print $1 }')" >> release_body.md
+            printf '* SHA1: %s\n' "$(sha1sum "$pkg" | awk '{ print $1 }')" >> release_body.md
+            printf '* SHA256: %s\n\n' "$(sha256sum "$pkg" | awk '{ print $1 }')" >> release_body.md
+          done
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          name: ${{ github.event.repository.name }}
+          body_path: release_body.md
+          files: packages/*.deb
+          draft: false
+          prerelease: false
+          make_latest: true
