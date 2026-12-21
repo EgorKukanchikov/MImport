@@ -1,9 +1,13 @@
 #import <notify.h>
 #import <Social/Social.h>
+#import <Preferences/Preferences.h>
 // #import <prefs.h>
-#import <roothide.h>
+#import "../MImportRootPath.h"
 
-NSString* PLIST_PATH_Settings = jbroot(@"/var/mobile/Library/Preferences/com.julioverne.mimport.plist");
+static NSString *MImportSettingsPath(void)
+{
+	return MIMPORT_JBROOT_NS(@"/var/mobile/Library/Preferences/com.julioverne.mimport.plist");
+}
 
 @interface MImportController : PSListController {
 	UILabel* _label;
@@ -70,23 +74,23 @@ NSString* PLIST_PATH_Settings = jbroot(@"/var/mobile/Library/Preferences/com.jul
 }
 - (void)reset
 {
-	[@{} writeToFile:@PLIST_PATH_Settings atomically:YES];	
+	[@{} writeToFile:MImportSettingsPath() atomically:YES];
 	[self reloadSpecifiers];
 	notify_post("com.julioverne.mimport/Settings");
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier
 {
 	@autoreleasepool {
-		NSMutableDictionary *CydiaEnablePrefsCheck = [[NSMutableDictionary alloc] initWithContentsOfFile:@PLIST_PATH_Settings]?:[NSMutableDictionary dictionary];
+		NSMutableDictionary *CydiaEnablePrefsCheck = [[NSMutableDictionary alloc] initWithContentsOfFile:MImportSettingsPath()]?:[NSMutableDictionary dictionary];
 		[CydiaEnablePrefsCheck setObject:value forKey:[specifier identifier]];
-		[CydiaEnablePrefsCheck writeToFile:@PLIST_PATH_Settings atomically:YES];
+		[CydiaEnablePrefsCheck writeToFile:MImportSettingsPath() atomically:YES];
 		notify_post("com.julioverne.mimport/Settings");
 	}
 }
 - (id)readPreferenceValue:(PSSpecifier*)specifier
 {
 	@autoreleasepool {
-		NSDictionary *CydiaEnablePrefsCheck = [[NSDictionary alloc] initWithContentsOfFile:@PLIST_PATH_Settings];
+		NSDictionary *CydiaEnablePrefsCheck = [[NSDictionary alloc] initWithContentsOfFile:MImportSettingsPath()];
 		return CydiaEnablePrefsCheck[[specifier identifier]]?:[[specifier properties] objectForKey:@"default"];
 	}
 }

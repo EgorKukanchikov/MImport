@@ -1,4 +1,5 @@
 #import "MImportKit.h"
+#import <objc/runtime.h>
 
 static Class UIOpenWithAppActivityClassName;
 
@@ -193,8 +194,21 @@ static NSURL* fixURLRemoteOrLocalWithPath(NSString* inPath)
 
 %ctor
 {
-	if(kCFCoreFoundationVersionNumber < 1443.00) { // < 11.0
-		UIOpenWithAppActivityClassName = objc_getClass("_UIOpenWithAppActivity")?:objc_getClass("_UIDocumentInteractionControllerOpenWithAppActivity")?:objc_getClass("UIActivity");
-		%init(MImportKit, UIOpenWithAppActivityClass = UIOpenWithAppActivityClassName, UIActivityViewControllerClass = objc_getClass("UIActivityViewController")?:objc_getClass("_UIDICActivityViewController"));
+	Class activity = objc_getClass("_UIOpenWithAppActivity");
+	if (!activity)
+		activity = objc_getClass("_UIDocumentInteractionControllerOpenWithAppActivity");
+	Class controller = objc_getClass("UIActivityViewController");
+	if (!activity || !controller ||
+		!class_getInstanceMethod(activity, @selector(activityTitle)) ||
+		!class_getInstanceMethod(activity, @selector(_canBeExcludedByActivityViewController:)) ||
+		!class_getInstanceMethod(activity, @selector(canPerformWithActivityItems:)) ||
+		!class_getInstanceMethod(controller, @selector(_performActivity:)) ||
+		!class_getInstanceMethod(controller, @selector(initWithActivityItems:applicationActivities:))) {
+		return;
 	}
+
+	UIOpenWithAppActivityClassName = activity;
+	%init(MImportKit,
+		UIOpenWithAppActivityClass = activity,
+		UIActivityViewControllerClass = controller);
 }

@@ -7,5 +7,9 @@ $(BUNDLE_NAME)_PRIVATE_FRAMEWORKS = Preferences
 $(BUNDLE_NAME)_CFLAGS = -fobjc-arc
 $(BUNDLE_NAME)_LDFLAGS = -Wl,-segalign,4000
 
+include ../MImportPaths.mk
+$(BUNDLE_NAME)_CFLAGS += $(MIMPORT_PATH_CFLAGS)
+$(BUNDLE_NAME)_LDFLAGS += $(MIMPORT_PATH_LDFLAGS)
+
 include $(THEOS)/makefiles/common.mk
 include $(THEOS_MAKE_PATH)/bundle.mk

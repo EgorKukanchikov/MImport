@@ -1,4 +1,5 @@
 // #import <prefs.h>
+#import <Preferences/Preferences.h>
 #import <CommonCrypto/CommonCrypto.h>
 #import <ifaddrs.h>
 #import <arpa/inet.h>

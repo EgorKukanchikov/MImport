@@ -1,8 +1,8 @@
 Package: com.julioverne.mimport
 Name: MImport
 Version: 0.0.40
-Architecture: iphoneos-arm
-Description: Import Music/Video directly from Music App for iOS 6-16
+Architecture: iphoneos-arm64
+Description: Import Music/Video directly from Music App for iOS 16+
 Maintainer: waruhachi
 Author: julioverne <julioverne@me.com>
 Section: Tweaks
