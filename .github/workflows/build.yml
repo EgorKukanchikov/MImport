@@ -4,6 +4,7 @@ permissions:
     contents: write
 
 on:
+    workflow_dispatch:
     release:
         types: [published]
 
@@ -44,6 +45,7 @@ jobs:
 
     release:
         needs: build
+        if: github.event_name == 'release'
         runs-on: macos-latest
         steps:
             - uses: actions/checkout@v4
