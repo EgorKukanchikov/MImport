@@ -42,7 +42,7 @@ jobs:
           sudo make -C /tmp/ldid-src install PREFIX=/usr/local
           rm -rf /tmp/ldid-src
 
-          ldid --version
+          command -v ldid
 
       - name: Checkout official Theos
         uses: actions/checkout@v4
