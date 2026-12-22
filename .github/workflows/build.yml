@@ -29,11 +29,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Linux build dependencies
+      - name: Install Linux build dependencies and build ldid
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y build-essential clang llvm lld ldid make perl \
-            dpkg-dev fakeroot libplist-utils python3 curl xz-utils
+          sudo apt-get install -y build-essential clang llvm lld make perl \
+            dpkg-dev fakeroot libplist-dev libplist-utils libssl-dev \
+            pkg-config git python3 curl xz-utils zstd
+
+          git clone --depth 1 https://github.com/ProcursusTeam/ldid /tmp/ldid-src
+          make -C /tmp/ldid-src -j"$(nproc)"
+          sudo make -C /tmp/ldid-src install PREFIX=/usr/local
+          rm -rf /tmp/ldid-src
+
+          ldid --version
 
       - name: Checkout official Theos
         uses: actions/checkout@v4
@@ -42,6 +51,16 @@ jobs:
           ref: master
           path: theos
           submodules: recursive
+
+      - name: Install Linux iOS toolchain for Theos
+        run: |
+          set -euo pipefail
+          mkdir -p "$THEOS/toolchain/linux/iphone"
+          url="https://github.com/theos/toolchain/releases/latest/download/linux-x86_64.tar.xz"
+          curl -fL "$url" -o /tmp/toolchain.tar.xz
+          tar -xJf /tmp/toolchain.tar.xz -C /tmp
+          mv /tmp/linux-iphone-*/* "$THEOS/toolchain/linux/iphone/"
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
       - name: Checkout official SDKs
         uses: actions/checkout@v4
@@ -80,7 +99,8 @@ jobs:
 
           mkdir -p "$THEOS/vendor/lib/iphone/rootless"
           for arch in arm64 arm64e; do
-            clang -target "${arch}-apple-ios16.0" -isysroot "$sdk" \
+            "$THEOS/toolchain/linux/iphone/bin/clang" \
+              -target "${arch}-apple-ios16.0" -isysroot "$sdk" \
               -Ilibroot-src/src -fblocks -DIPHONEOS_ARM64 \
               -c libroot-src/src/dyn.c -o "/tmp/libroot-${arch}.o"
           done
@@ -88,10 +108,12 @@ jobs:
             /tmp/libroot-arm64.o /tmp/libroot-arm64e.o
           cp "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
             "$THEOS/vendor/lib/iphone/rootless/libroot_oldabi.a"
-          mkdir -p "$THEOS/include/roothide" "$THEOS/lib"
+
+          mkdir -p "$THEOS/include/roothide"
           cp libroothide-src/roothide.h "$THEOS/include/roothide/roothide.h"
-          cp .github/stubs/libroothide.tbd "$THEOS/lib/libroothide.tbd"
-          cp -R build-support/theos-mods/roothide "$THEOS/vendor/mod/roothide"
+          cp .github/stubs/libroothide.tbd "$THEOS/vendor/lib/iphone/libroothide.tbd"
+
+          cp -R build-support/theos-mods/roothide/* "$THEOS/"
 
       - name: Set package architecture
         run: |
@@ -99,7 +121,9 @@ jobs:
 
       - name: Build package
         run: |
-          make clean package FINALPACKAGE=1 STRIP=0 \
+          set -euo pipefail
+          make clean
+          make package FINALPACKAGE=1 STRIP=0 \
             ARCHS=${{ matrix.arch }} THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
 
       - name: Name and verify package
@@ -147,11 +171,9 @@ jobs:
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          name: ${{ github.event.repository.name }}
+          name: ${{ github.event.release.name || github.event.repository.name }}
           body_path: release_body.md
           files: packages/*.deb
           draft: false
