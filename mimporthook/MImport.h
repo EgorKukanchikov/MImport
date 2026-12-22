@@ -1,5 +1,7 @@
 // #import <prefs.h>
 #import <Preferences/Preferences.h>
+#import <MobileCoreServices/LSApplicationProxy.h>
+#import <MobileCoreServices/LSApplicationWorkspace.h>
 #import <CommonCrypto/CommonCrypto.h>
 #import <ifaddrs.h>
 #import <arpa/inet.h>
@@ -45,18 +47,17 @@ extern char *__progname;
 - (void) showInView:(UIView *)view;
 @end
 
-@interface LSApplicationProxy : NSObject
-@property (nonatomic,readonly) NSDictionary * groupContainerURLs; // iOS 8 - 10.2
-@property (nonatomic, readonly) NSString *applicationIdentifier;
+@interface LSApplicationProxy (MImportPrivate)
+@property (nonatomic, readonly) NSDictionary *groupContainerURLs;
 @property (nonatomic, readonly) NSString *applicationType;
-+ (id)applicationProxyForIdentifier:(id)arg1;
-- (NSURL*)containerURL;
-- (id)localizedName;
 @end
 
-@interface LSApplicationWorkspace : NSObject
-+ (id)defaultWorkspace;
-- (id)allInstalledApplications;
+@interface PSSpecifier (MImportPrivate)
+- (void)setValues:(NSArray *)values titles:(NSArray *)titles;
+@end
+
+@interface PSListController (MImportPrivate)
+- (void)_returnKeyPressed:(id)arg1;
 @end
 
 @interface SSDownloadMetadata : NSObject
