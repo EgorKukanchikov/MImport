@@ -45,10 +45,10 @@ jobs:
           command -v ldid
           ldid 2>&1 | head -1 || true
 
-      - name: Checkout official Theos
+      - name: Checkout roothide Theos
         uses: actions/checkout@v4
         with:
-          repository: theos/theos
+          repository: roothide/theos
           ref: master
           path: theos
           submodules: recursive
