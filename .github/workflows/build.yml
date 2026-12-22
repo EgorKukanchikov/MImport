@@ -56,10 +56,10 @@ jobs:
       - name: Install Linux iOS toolchain for Theos
         run: |
           set -euo pipefail
-          mkdir -p "$THEOS/toolchain/linux/iphone"
-          url="https://github.com/sbingner/llvm-project/releases/download/v14.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma"
-          curl -fL "$url" -o /tmp/toolchain.tar.lzma
-          tar --strip-components=1 -xJf /tmp/toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone/"
+          mkdir -p "$THEOS/toolchain"
+          url="https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz"
+          curl -fL "$url" -o /tmp/toolchain.tar.xz
+          tar -xJf /tmp/toolchain.tar.xz -C "$THEOS/toolchain/"
           test -x "$THEOS/toolchain/linux/iphone/bin/clang"
           "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
