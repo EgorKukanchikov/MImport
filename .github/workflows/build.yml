@@ -126,7 +126,8 @@ jobs:
             ls -la "/tmp/libroot-${arch}.o"
           done
 
-          llvm-ar rcs "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
+          rm -f "$THEOS/vendor/lib/iphone/rootless/libroot.a"
+          ar rcs "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
             /tmp/libroot-arm64.o /tmp/libroot-arm64e.o
           cp "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
             "$THEOS/vendor/lib/iphone/rootless/libroot_oldabi.a"
