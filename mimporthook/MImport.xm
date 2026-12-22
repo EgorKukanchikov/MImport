@@ -1,3 +1,4 @@
+#include <stdint.h>
 #import <mach-o/dyld.h>
 #import <dlfcn.h>
 #import <sys/types.h>
