@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           make clean
-          make package FINALPACKAGE=1 STRIP=0 \
+          make package FINALPACKAGE=1 STRIP=0 THEOS_VERBOSE=1 \
             ARCHS=${{ matrix.arch }} THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
 
       - name: Name and verify package
