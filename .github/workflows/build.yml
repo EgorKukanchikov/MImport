@@ -87,7 +87,7 @@ jobs:
             "$THEOS/toolchain/linux/iphone/bin/clang" \
               -target arm64-apple-ios16.0 \
               -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" \
-              -fno-modules -fsyntax-only -x objective-c++ -
+              -fno-modules -H -v -fsyntax-only -x objective-c++ -
 
       - name: Set package architecture
         run: |
