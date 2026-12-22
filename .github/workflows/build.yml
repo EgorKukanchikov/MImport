@@ -44,22 +44,23 @@ jobs:
 
           command -v ldid
 
-      - name: Checkout official Theos
+      - name: Checkout RootHide Theos
         uses: actions/checkout@v4
         with:
-          repository: theos/theos
+          repository: roothide/theos
           ref: master
           path: theos
           submodules: recursive
 
       - name: Install Linux iOS toolchain for Theos
+        shell: bash
         run: |
           set -euo pipefail
+          rm -rf "$THEOS/toolchain/linux/iphone"
           mkdir -p "$THEOS/toolchain/linux/iphone"
-          url="https://github.com/theos/toolchain/releases/latest/download/linux-x86_64.tar.xz"
-          curl -fL "$url" -o /tmp/toolchain.tar.xz
-          tar -xJf /tmp/toolchain.tar.xz -C /tmp
-          mv /tmp/linux-iphone-*/* "$THEOS/toolchain/linux/iphone/"
+          curl -fL "https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" -o /tmp/toolchain.tar.lzma
+          tar --lzma -xf /tmp/toolchain.tar.lzma -C "$THEOS/toolchain/linux/iphone" --strip-components=1
+          rm -f /tmp/toolchain.tar.lzma
           "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
       - name: Checkout official SDKs
@@ -69,51 +70,15 @@ jobs:
           ref: master
           path: theos/sdks
 
-      - name: Checkout official Theos headers
-        uses: actions/checkout@v4
-        with:
-          repository: theos/headers
-          ref: master
-          path: theos/include
-
-      - name: Checkout libroot sources
-        uses: actions/checkout@v4
-        with:
-          repository: opa334/libroot
-          ref: main
-          path: libroot-src
-
-      - name: Checkout libroothide headers
-        uses: actions/checkout@v4
-        with:
-          repository: roothide/libroothide
-          ref: main
-          path: libroothide-src
-
-      - name: Install path headers and libraries
-        shell: bash
+      - name: Verify RootHide Theos dependencies
         run: |
           set -euo pipefail
-          sdk="$THEOS/sdks/iPhoneOS16.5.sdk"
-          test -d "$sdk"
-
-          mkdir -p "$THEOS/vendor/lib/iphone/rootless"
-          for arch in arm64 arm64e; do
-            "$THEOS/toolchain/linux/iphone/bin/clang" \
-              -target "${arch}-apple-ios16.0" -isysroot "$sdk" \
-              -Ilibroot-src/src -fblocks -DIPHONEOS_ARM64 \
-              -c libroot-src/src/dyn.c -o "/tmp/libroot-${arch}.o"
-          done
-          llvm-ar rcs "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
-            /tmp/libroot-arm64.o /tmp/libroot-arm64e.o
-          cp "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
-            "$THEOS/vendor/lib/iphone/rootless/libroot_oldabi.a"
-
-          mkdir -p "$THEOS/include/roothide"
-          cp libroothide-src/roothide.h "$THEOS/include/roothide/roothide.h"
-          cp .github/stubs/libroothide.tbd "$THEOS/vendor/lib/iphone/libroothide.tbd"
-
-          cp -R build-support/theos-mods/roothide/* "$THEOS/"
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          test -f "$THEOS/vendor/include/rootless.h"
+          test -f "$THEOS/vendor/include/roothide/roothide.h"
+          test -f "$THEOS/vendor/lib/iphone/rootless/libroot.a"
+          test -f "$THEOS/vendor/lib/iphone/roothide/libroothide.tbd"
+          test -f "$THEOS/vendor/mod/roothide/package/deb.mk"
 
       - name: Set package architecture
         run: |
