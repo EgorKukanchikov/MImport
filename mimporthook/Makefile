@@ -9,6 +9,7 @@ $(TWEAK_NAME)_LDFLAGS = -Wl,-segalign,4000
 
 include ../MImportPaths.mk
 $(TWEAK_NAME)_CFLAGS += $(MIMPORT_PATH_CFLAGS)
+$(TWEAK_NAME)_CCFLAGS += $(MIMPORT_CXXFLAGS)
 $(TWEAK_NAME)_LDFLAGS += $(MIMPORT_PATH_LDFLAGS)
 
 include $(THEOS)/makefiles/common.mk

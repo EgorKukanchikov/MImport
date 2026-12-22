@@ -87,7 +87,9 @@ jobs:
             "$THEOS/toolchain/linux/iphone/bin/clang" \
               -target arm64-apple-ios16.0 \
               -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" \
-              -fno-modules -H -v -fsyntax-only -x objective-c++ -
+              -fno-modules -nostdinc++ \
+              -isystem "$THEOS/toolchain/linux/iphone/include/c++/v1" \
+              -fsyntax-only -x objective-c++ -
 
       - name: Set package architecture
         run: |
@@ -97,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           make clean
-          make package FINALPACKAGE=1 STRIP=0 messages=1 \
+          make package FINALPACKAGE=1 STRIP=0 \
             ARCHS=${{ matrix.arch }} THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
 
       - name: Name and verify package

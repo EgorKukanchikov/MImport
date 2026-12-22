@@ -10,6 +10,7 @@ $(BUNDLE_NAME)_LDFLAGS = -Wl,-segalign,4000
 
 include ../MImportPaths.mk
 $(BUNDLE_NAME)_CFLAGS += $(MIMPORT_PATH_CFLAGS)
+$(BUNDLE_NAME)_CCFLAGS += $(MIMPORT_CXXFLAGS)
 $(BUNDLE_NAME)_LDFLAGS += $(MIMPORT_PATH_LDFLAGS)
 
 include $(THEOS)/makefiles/common.mk
