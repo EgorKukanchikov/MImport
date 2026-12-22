@@ -70,13 +70,6 @@ jobs:
           ref: master
           path: theos/sdks
 
-      - name: Checkout official Theos headers
-        uses: actions/checkout@v4
-        with:
-          repository: theos/headers
-          ref: master
-          path: theos/include
-
       - name: Checkout libroot sources
         uses: actions/checkout@v4
         with:
