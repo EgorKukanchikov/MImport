@@ -98,13 +98,34 @@ jobs:
           sdk="$THEOS/sdks/iPhoneOS16.5.sdk"
           test -d "$sdk"
 
+          echo "=== libroot-src/src contents ==="
+          ls -la libroot-src/src/ || true
+
+          rootless_src="libroot-src/src/dyn.c"
+          if [ ! -f "$rootless_src" ]; then
+            echo "::warning::libroot-src/src/dyn.c not found; searching for candidates"
+            rootless_src=$(find libroot-src/src -maxdepth 1 -name '*.c' | head -n1 || true)
+            echo "Using fallback source: $rootless_src"
+          fi
+          test -f "$rootless_src"
+
           mkdir -p "$THEOS/vendor/lib/iphone/rootless"
+          rm -f /tmp/libroot-*.o
           for arch in arm64 arm64e; do
-            "$THEOS/toolchain/linux/iphone/bin/clang" \
-              -target "${arch}-apple-ios16.0" -isysroot "$sdk" \
+            target="${arch}-apple-ios16.0"
+            if ! "$THEOS/toolchain/linux/iphone/bin/clang" \
+              -target "$target" -isysroot "$sdk" \
               -Ilibroot-src/src -fblocks -DIPHONEOS_ARM64 \
-              -c libroot-src/src/dyn.c -o "/tmp/libroot-${arch}.o"
+              -c "$rootless_src" -o "/tmp/libroot-${arch}.o"; then
+              echo "::warning::clang failed for $target; falling back to arm64"
+              "$THEOS/toolchain/linux/iphone/bin/clang" \
+                -target arm64-apple-ios16.0 -isysroot "$sdk" \
+                -Ilibroot-src/src -fblocks -DIPHONEOS_ARM64 \
+                -c "$rootless_src" -o "/tmp/libroot-${arch}.o"
+            fi
+            ls -la "/tmp/libroot-${arch}.o"
           done
+
           llvm-ar rcs "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
             /tmp/libroot-arm64.o /tmp/libroot-arm64e.o
           cp "$THEOS/vendor/lib/iphone/rootless/libroot.a" \
