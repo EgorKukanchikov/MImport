@@ -80,6 +80,15 @@ jobs:
           test -f "$THEOS/vendor/lib/iphone/roothide/libroothide.tbd"
           test -f "$THEOS/vendor/mod/roothide/package/deb.mk"
 
+      - name: Validate SDK integer headers
+        run: |
+          set -euo pipefail
+          printf '%s\n' '#include <stdint.h>' '#include <mach-o/dyld.h>' 'uint32_t value; uintptr_t address;' |
+            "$THEOS/toolchain/linux/iphone/bin/clang" \
+              -target arm64-apple-ios16.0 \
+              -isysroot "$THEOS/sdks/iPhoneOS16.5.sdk" \
+              -fsyntax-only -x c -
+
       - name: Set package architecture
         run: |
           sed -i 's/^Architecture:.*/Architecture: ${{ matrix.deb_arch }}/' layout/DEBIAN/control
